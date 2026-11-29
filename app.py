@@ -2,6 +2,7 @@
 import os
 import re
 
+from datetime import timedelta
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -9,7 +10,7 @@ import psycopg2
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, session, flash
+    url_for, session, flash, abort
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -41,6 +42,10 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 initialize_database()
 app.register_blueprint(main)
 
+
+# -------------------------
+# Login protection
+# -------------------------
 
 @app.before_request
 def require_login_for_portal():
@@ -95,9 +100,7 @@ def matches():
 
     possible_matches = find_matches(get_all_items())
 
-    # Add Cloudinary image URLs to matching items
     for match in possible_matches:
-
         lost_image = match["lost_item"].get("image")
         found_image = match["found_item"].get("image")
 
@@ -108,6 +111,7 @@ def matches():
         "matches.html",
         possible_matches=possible_matches
     )
+
 
 # -------------------------
 # Registration
@@ -216,10 +220,27 @@ def login():
 
             user = cursor.fetchone()
 
+        if user and check_password_hash(user["password"], password):
+
+            # Record successful login
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    INSERT INTO login_activity (user_id)
+                    VALUES (%s)
+                    """,
+                    (user["id"],)
+                )
+
+            conn.commit()
+
+        else:
+            user = None
+
     finally:
         conn.close()
 
-    if user and check_password_hash(user["password"], password):
+    if user:
 
         session.clear()
 
@@ -234,6 +255,72 @@ def login():
     flash("Invalid username or password.", "error")
 
     return redirect(url_for("login"))
+
+
+# -------------------------
+# Private Admin Dashboard
+# -------------------------
+
+@app.route("/admin")
+def admin_dashboard():
+
+    admin_username = os.environ.get("ADMIN_USERNAME", "").strip().casefold()
+    logged_in_username = session.get("username", "").strip().casefold()
+
+    # Only the configured administrator can access this page
+    if not admin_username or logged_in_username != admin_username:
+        abort(403)
+
+    conn = get_db_connection()
+
+    try:
+        with conn.cursor() as cursor:
+
+            cursor.execute("""
+                SELECT COUNT(*) AS total_users
+                FROM users
+            """)
+            total_users = cursor.fetchone()["total_users"]
+
+            cursor.execute("""
+                SELECT
+                    COUNT(*) FILTER (WHERE status = 'Lost') AS lost_reports,
+                    COUNT(*) FILTER (WHERE status = 'Found') AS found_reports
+                FROM items
+            """)
+            item_counts = cursor.fetchone()
+
+            cursor.execute("""
+                SELECT COUNT(*) AS total_logins
+                FROM login_activity
+            """)
+            total_logins = cursor.fetchone()["total_logins"]
+
+            cursor.execute("""
+                SELECT
+                    users.fullname,
+                    users.username,
+                    login_activity.login_time
+                FROM login_activity
+                LEFT JOIN users
+                    ON login_activity.user_id = users.id
+                ORDER BY login_activity.login_time DESC
+                LIMIT 20
+            """)
+            recent_logins = cursor.fetchall()
+
+    finally:
+        conn.close()
+
+    return render_template(
+        "admin.html",
+        total_users=total_users,
+        total_logins=total_logins,
+        lost_reports=item_counts["lost_reports"],
+        found_reports=item_counts["found_reports"],
+        timedelta=timedelta,
+        recent_logins=recent_logins
+    )
 
 
 # -------------------------

@@ -92,6 +92,27 @@ def initialize_database():
                 ADD COLUMN IF NOT EXISTS is_resolved INTEGER NOT NULL DEFAULT 0
             """)
 
+            # Admin dashboard login tracking
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS login_activity (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    login_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            cursor.execute("""
+                CREATE INDEX IF NOT EXISTS
+                login_activity_user_id_index
+                ON login_activity(user_id)
+            """)
+
+            cursor.execute("""
+                CREATE INDEX IF NOT EXISTS
+                login_activity_time_index
+                ON login_activity(login_time DESC)
+            """)
+
         conn.commit()
 
     except Exception:

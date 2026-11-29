@@ -49,9 +49,16 @@ nav {
 }
 
 .nav-links a {
+    display: inline-block;
     text-decoration: none;
     color: #334155;
-    font-size: 15px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    transition: all 0.25s ease;
 }
 
 /* Hero section */
@@ -206,12 +213,12 @@ footer {
 
 /* Additional professional styling */
 
-.nav-links a {
-    transition: color 0.3s ease;
-}
-
 .nav-links a:hover {
-    color: #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);
 }
 
 .btn {

@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost & Found Portal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <!-- Welcome Splash Screen -->
+<div id="welcome-screen">
+    <img
+        src="{{ url_for('static', filename='images/lost-found-logo.png') }}"
+        alt="Lost and Found Portal Logo"
+        class="welcome-logo"
+    >
+</div>
+
+    <!-- Navigation Bar -->
+    <header>
+        <div class="container">
+            <nav>
+                <div class="nav-content">
+
+                    <h2 class="logo">
+                        Lost<span>&</span>Found
+                    </h2>
+
+                    <div class="nav-links">
+                        <a href="/">Home</a>
+                        <a href="/report-lost">Report Lost</a>
+                        <a href="/report-found">Report Found</a>
+                        <a href="/search">Search Items</a>
+                        <a href="/matches">Matches</a>
+                        {% if session.get("user_id") %}<a href="/profile">My Profile</a>{% endif %}
+                        {% if session.get('user_id') %}
+                            <span>Welcome, {{ session.get('fullname') }}!</span>
+                            <a href="/logout">Logout</a>
+                        {% else %}
+                            <a href="/login">Login</a>
+                            <a href="/register">Register</a>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+
+        <h1>Lost Something? Find It Here!</h1>
+
+        <p>
+            A simple platform to report lost items,
+            find missing belongings and help others.
+        </p>
+
+        <form action="/search" method="GET">
+    <input
+        type="text"
+        name="q"
+        class="search-box"
+        placeholder="Search for lost or found items..."
+    >
+</form>
+
+        <div class="buttons">
+
+            <a href="/report-lost" class="btn">
+                Report Lost Item
+            </a>
+
+            <a href="/report-found" class="btn secondary">
+                Report Found Item
+            </a>
+
+        </div>
+
+    </section>
+
+
+<!-- Recently Reported Items Section -->
+<section class="recent container">
+
+    <h2>Recently Reported Items</h2>
+
+    <div class="items">
+
+        {% if recent_items %}
+
+            {% for item in recent_items %}
+
+                <div class="item-card">
+
+                    {% if item['image'] %}
+                        <img
+                            src="{{ item['image_url'] }}"
+                            alt="{{ item['item_name'] }}"
+                            class="recent-item-image"
+                        >
+                    {% else %}
+                        <div class="item-icon">📦</div>
+                    {% endif %}
+
+                    <h3>{{ item['item_name'] }}</h3>
+
+                    <p>Category: {{ item['category'] }}</p>
+
+                    <p>Location: {{ item['location'] }}</p>
+
+                    <p>Date: {{ item['date_lost_found'] }}</p>
+
+                    <p>
+                        Status:
+                        <strong>{{ item['status'] }}</strong>
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="no-items">
+                No items have been reported yet.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 Lost & Found Portal | Helping People Find Their Belongings</p>
+    </footer>
+
+</body>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const welcomeScreen = document.getElementById("welcome-screen");
+
+    if (!welcomeScreen) return;
+
+    if (sessionStorage.getItem("welcomeShown")) {
+        welcomeScreen.style.display = "none";
+        return;
+    }
+
+    sessionStorage.setItem("welcomeShown", "true");
+
+    setTimeout(function () {
+        welcomeScreen.style.opacity = "0";
+        welcomeScreen.style.transition = "opacity 0.6s ease";
+
+        setTimeout(function () {
+            welcomeScreen.remove();
+        }, 600);
+
+    }, 2500);
+});
+</script>
+</html>
+
+

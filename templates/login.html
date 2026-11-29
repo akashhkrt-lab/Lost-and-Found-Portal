@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Lost & Found</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body>
+
+<header>
+    <nav>
+        <div class="container nav-content">
+            <h2 class="logo">Lost <span>&</span> Found</h2>
+
+            <div class="nav-links">
+                        <a href="/">Home</a>
+                        <a href="/report-lost">Report Lost</a>
+                        <a href="/report-found">Report Found</a>
+                        <a href="/search">Search Items</a>
+                        <a href="/matches">Matches</a>
+                        {% if session.get("user_id") %}<a href="/profile">My Profile</a>{% endif %}
+                        {% if session.get('user_id') %}
+                            <span>Welcome, {{ session.get('fullname') }}!</span>
+                            <a href="/logout">Logout</a>
+                        {% else %}
+                            <a href="/login">Login</a>
+                            <a href="/register">Register</a>
+                        {% endif %}
+            </div>
+        </div>
+    </nav>
+</header>
+
+<section class="form-hero">
+    <div class="form-hero-content">
+        <div class="form-icon">🔐</div>
+        <h1>Welcome Back</h1>
+        <p>Login to manage your lost and found reports.</p>
+    </div>
+</section>
+
+<main class="form-section">
+
+    <div class="auth-container">
+
+        <div class="search-heading">
+            <h2>Login to Your Account</h2>
+            <p>Enter your username and password.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form action="/login" method="POST" class="auth-form">
+
+            <div class="form-group">
+                <label for="login-username">Username</label>
+                <input type="text"
+                       id="login-username"
+                       name="username"
+                       placeholder="Enter your username"
+                       autocomplete="username"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="login-password">Password</label>
+
+                <div class="password-wrapper">
+                    <input type="password"
+                           id="login-password"
+                           name="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required>
+
+                    <button type="button"
+                            class="toggle-password"
+                            data-target="login-password">
+                        Show
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="search-submit">
+                Login
+            </button>
+
+        </form>
+
+        <p class="auth-switch">
+            Don't have an account?
+            <a href="/register">Register here</a>
+        </p>
+
+    </div>
+
+</main>
+
+<footer>
+    <p>Lost & Found | Reuniting People with Their Belongings</p>
+</footer>
+
+</body>
+</html>

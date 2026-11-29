@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome | Lost &amp; Found</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.gateway{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#f5f7fb}
+.gateway-logo{width:min(88vw,480px);max-height:48vh;object-fit:contain}
+.gateway-actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+.gateway-actions a{display:inline-block;padding:13px 28px;border-radius:9px;text-decoration:none;background:#1e3a8a;color:white;font-weight:600}
+.gateway-actions a.secondary{background:#2563eb}
+</style></head><body><main class="gateway">
+<img class="gateway-logo" src="{{ url_for('static', filename='images/lost-found-logo.png') }}" alt="Lost and Found Portal">
+<h1>Welcome to Lost &amp; Found Portal</h1><p>Please log in or create an account to access item reports.</p>
+<div class="gateway-actions"><a href="{{ url_for('login') }}">Login</a><a class="secondary" href="{{ url_for('register') }}">Register</a></div>
+</main></body></html>

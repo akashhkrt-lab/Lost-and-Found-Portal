@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Lost Item | Lost & Found</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <div class="container nav-content">
+        <h2 class="logo">Lost & Found</h2>
+
+        <nav class="nav-links">
+                        <a href="/">Home</a>
+                        <a href="/report-lost">Report Lost</a>
+                        <a href="/report-found">Report Found</a>
+                        <a href="/search">Search Items</a>
+                        <a href="/matches">Matches</a>
+                        {% if session.get("user_id") %}<a href="/profile">My Profile</a>{% endif %}
+                        {% if session.get('user_id') %}
+                            <span>Welcome, {{ session.get('fullname') }}!</span>
+                            <a href="/logout">Logout</a>
+                        {% else %}
+                            <a href="/login">Login</a>
+                            <a href="/register">Register</a>
+                        {% endif %}
+        </nav>
+    </div>
+</header>
+
+<section class="form-hero lost-hero">
+    <div class="container">
+        <div class="form-icon">🔍</div>
+        <h1>Report a Lost Item</h1>
+        <p>Lost something? Share the details and help us find it.</p>
+    </div>
+</section>
+
+<main class="container form-container">
+
+    <div class="form-heading">
+        <h2>Lost Item Details</h2>
+        <p>Please provide accurate information about your lost item.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form class="report-form" action="/report-lost" method="POST" enctype="multipart/form-data">
+
+        <h3 class="form-section">1. Item Information</h3>
+
+        <div class="form-group">
+            <label for="lost-name">Item Name *</label>
+            <input type="text" id="lost-name" name="item_name"
+                   placeholder="Example: Black Backpack" required>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-category">Item Category *</label>
+            <select id="lost-category" name="category" required>
+                <option value="">Select a category</option>
+                <option>Electronics</option>
+                <option>Books and Stationery</option>
+                <option>Bags and Accessories</option>
+                <option>Clothing</option>
+                <option>Documents and ID Cards</option>
+                <option>Keys</option>
+                <option>Wallet and Money</option>
+                <option>Other</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-description">Item Description *</label>
+            <textarea id="lost-description" name="description"
+                      rows="4"
+                      placeholder="Describe the item, its colour, brand, size and other details..."
+                      required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-image">Upload Item Photo</label>
+            <input type="file" id="lost-image" name="image"
+                   accept="image/*" data-preview="lost-preview">
+
+            <div class="image-preview">
+                <img id="lost-preview" src="" alt="Lost item preview">
+            </div>
+
+            <small>Upload a clear picture to help identify your item.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-extra">Additional Identifying Details</label>
+            <textarea id="lost-extra" name="additional_details"
+                      rows="3"
+                      placeholder="Any marks, stickers, scratches or unique features?"></textarea>
+        </div>
+
+        <h3 class="form-section">2. Lost Location and Date</h3>
+
+        <div class="form-group">
+            <label for="lost-location">Where Did You Lose It? *</label>
+            <input type="text" id="lost-location" name="location"
+                   placeholder="Example: College Library, Classroom 201"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-date">Date Lost *</label>
+            <input type="date" id="lost-date" name="date_lost_found" required>
+        </div>
+
+        <h3 class="form-section">3. Contact Information</h3>
+
+        <div class="form-group">
+            <label for="lost-contact-name">Your Name *</label>
+            <input type="text" id="lost-contact-name" name="contact_name"
+                   placeholder="Enter your full name" required>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-phone">Phone Number *</label>
+            <input type="tel" id="lost-phone" name="phone"
+                   placeholder="Enter 10-digit phone number"
+                   pattern="[0-9]{10}" maxlength="10" required>
+        </div>
+
+        <div class="form-group">
+            <label for="lost-contact-method">Preferred Contact Method</label>
+            <select id="lost-contact-method" name="contact_method">
+                <option value="Phone">Phone</option>
+            </select>
+        </div>
+
+        <div class="form-note">
+            <strong>Privacy Notice:</strong>
+            Your contact details should only be used to help reunite you
+            with your lost item. Avoid sharing sensitive personal information.
+        </div>
+
+        <div class="form-group confirmation">
+            <label>
+                <input type="checkbox" name="confirmation" required>
+                I confirm that the information provided above is correct.
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="submit-btn lost-btn">
+                Submit Lost Report
+            </button>
+
+            <a href="/" class="cancel-btn">Cancel</a>
+        </div>
+
+    </form>
+
+</main>
+
+<footer>
+    <p>© 2026 Lost & Found | Helping people reunite with their belongings.</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile | Lost &amp; Found</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.profile-wrap{max-width:1000px;margin:40px auto;padding:0 18px}.profile-card{background:white;border-radius:12px;padding:22px;margin:18px 0;box-shadow:0 3px 14px #00000010}
+.profile-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.profile-actions button{border:0;border-radius:7px;padding:10px 15px;cursor:pointer;background:#2563eb;color:white}.profile-actions .delete{background:#b91c1c}
+.resolved{color:#15803d;font-weight:600}.flash-message{margin:12px 0}
+</style></head><body>
+<header><div class="container nav-content"><h2 class="logo">Lost &amp; Found</h2><nav class="nav-links"><a href="/">Home</a><a href="/report-lost">Report Lost</a><a href="/report-found">Report Found</a><a href="/search">Search Items</a><a href="/matches">Matches</a><a href="/profile">My Profile</a><span>Welcome, {{ session.get('fullname') }}!</span><a href="/logout">Logout</a></nav></div></header>
+<main class="profile-wrap"><h1>My Profile</h1><p>Manage the Lost and Found reports submitted from your account.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash-message {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+{% if items %}{% for item in items %}<article class="profile-card">
+<h2>{{ item['item_name'] }} <small>({{ item['status'] }})</small></h2><p><b>Category:</b> {{ item['category'] }} · <b>Location:</b> {{ item['location'] }}</p><p><b>Date:</b> {{ item['date_lost_found'] }}</p>
+{% if item['is_resolved'] %}<p class="resolved">Resolved – hidden from active search and matches.</p>{% else %}
+<div class="profile-actions"><form method="POST" action="{{ url_for('main.resolve_item', item_id=item['id']) }}"><button type="submit">Mark as Resolved</button></form>
+<form method="POST" action="{{ url_for('main.delete_item', item_id=item['id']) }}" onsubmit="return confirm('Permanently delete this report?');"><button class="delete" type="submit">Delete Report</button></form></div>{% endif %}
+</article>{% endfor %}{% else %}<p>You have not submitted any reports yet.</p>{% endif %}
+</main></body></html>

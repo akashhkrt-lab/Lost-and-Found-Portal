@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Items | Lost & Found</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+
+<header>
+    <nav>
+        <div class="container nav-content">
+            <h2 class="logo">Lost <span>&</span> Found</h2>
+
+            <div class="nav-links">
+                         <a href="/">Home</a>
+                        <a href="/report-lost">Report Lost</a>
+                        <a href="/report-found">Report Found</a>
+                        <a href="/search">Search Items</a>
+                        <a href="/matches">Matches</a>
+                        {% if session.get("user_id") %}<a href="/profile">My Profile</a>{% endif %}
+                        {% if session.get('user_id') %}
+                            <span>Welcome, {{ session.get('fullname') }}!</span>
+                            <a href="/logout">Logout</a>
+                        {% else %}
+                            <a href="/login">Login</a>
+                            <a href="/register">Register</a>
+                        {% endif %}
+            </div>
+        </div>
+    </nav>
+</header>
+
+<section class="form-hero search-hero">
+    <div class="form-hero-content">
+        <div class="form-icon">🔎</div>
+        <h1>Find What You've Lost</h1>
+        <p>Search reported lost and found items and reconnect with your belongings.</p>
+    </div>
+</section>
+
+<main class="form-section">
+
+    <div class="search-container">
+
+        <div class="search-heading">
+            <h2>Search Items</h2>
+            <p>Enter an item name or use the filters below.</p>
+        </div>
+
+        <form class="search-form" id="item-search-form">
+
+            <div class="form-group">
+                <label for="keyword">Item Name</label>
+                <input
+                    type="text"
+                    id="keyword"
+                    name="q"
+                    placeholder="Example: Wallet, Phone, ID Card..."
+                    value="{{ query }}"
+                    autocomplete="off"
+                >
+                <small class="search-hint">
+                    Search is based on the item name only.
+                </small>
+            </div>
+
+            <div class="form-row">
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Documents">Documents</option>
+                        <option value="Bags">Bags</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Clothing">Clothing</option>
+                        <option value="Books">Books</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Item Status</label>
+                    <select id="status" name="status">
+                        <option value="">All Items</option>
+                        <option value="lost">Lost Items</option>
+                        <option value="found">Found Items</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    placeholder="Enter area or location..."
+                >
+            </div>
+
+            <button type="button" id="clear-search" class="clear-search-btn">
+                Clear Filters
+            </button>
+
+        </form>
+
+    </div>
+
+    <section class="search-results">
+
+        <div class="results-heading">
+            <h2>Search Results</h2>
+            <p id="results-count">Loading items...</p>
+        </div>
+
+        <div id="search-loading" class="search-message">
+            Loading items...
+        </div>
+
+        <div id="search-error" class="search-message search-error" hidden>
+            Unable to load items. Please try again later.
+        </div>
+
+        <div id="search-results-list" class="search-results-grid"></div>
+
+        <div id="no-results" class="empty-results" hidden>
+            <div class="empty-icon">📦</div>
+            <h3>No matching items found</h3>
+            <p>Try another item name or change your filters.</p>
+        </div>
+
+    </section>
+
+</main>
+
+<!-- Contact popup -->
+<div id="contact-modal" class="contact-modal" hidden>
+    <div class="contact-modal-content">
+
+        <button type="button" id="close-contact"
+                class="close-contact" aria-label="Close">
+            &times;
+        </button>
+
+        <div class="form-icon">📞</div>
+        <h2>Contact Details</h2>
+        <p>Contact the person who reported this item.</p>
+
+        <div id="contact-information" class="contact-information">
+            Loading contact details...
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    <p>Lost & Found | Reuniting People with Their Belongings</p>
+</footer>
+
+</body>
+</html>

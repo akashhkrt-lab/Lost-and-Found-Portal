@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matching Results | Lost &amp; Found</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header>
+    <div class="container nav-content">
+        <h2 class="logo">Lost &amp; Found</h2>
+        <nav class="nav-links">
+            <a href="/">Home</a>
+            <a href="/report-lost">Report Lost</a>
+            <a href="/report-found">Report Found</a>
+            <a href="/search">Search Items</a>
+            <a href="/matches">Matches</a>
+                        {% if session.get("user_id") %}<a href="/profile">My Profile</a>{% endif %}
+
+            {% if session.get('user_id') %}
+                <span>Welcome, {{ session.get('fullname') }}!</span>
+                <a href="/logout">Logout</a>
+            {% else %}
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<section class="matches-hero">
+    <div class="container">
+        <span class="matches-tag">AUTOMATIC ITEM MATCHING</span>
+        <h1>Matching Results</h1>
+        <p>Possible Lost and Found item pairs identified from submitted reports.</p>
+    </div>
+</section>
+
+<main class="container matches-container">
+    <div class="matches-heading">
+        <div>
+            <h2>Possible Matches</h2>
+            <p>Higher scores indicate more similar report details. Please verify before contacting.</p>
+        </div>
+        <span class="matches-count">{{ possible_matches|length }} Match{% if possible_matches|length != 1 %}es{% endif %}</span>
+    </div>
+
+    {% if possible_matches %}
+        {% for match in possible_matches %}
+        <article class="match-card">
+            <div class="match-top">
+                <span class="item-status lost-status">LOST ITEM</span>
+                <span class="match-percentage">{{ match.score }}% Match</span>
+            </div>
+            <div class="match-details">
+                {% if match.lost_item.image %}
+                    <img class="match-icon" style="object-fit:cover" src="{{ match.lost_item.image_url }}" alt="{{ match.lost_item.item_name }}"> {% else %}
+                    <div class="match-icon">📦</div>
+                {% endif %}
+                <div>
+                    <h3>{{ match.lost_item.item_name }}</h3>
+                    <p><strong>Category:</strong> {{ match.lost_item.category }}</p>
+                    <p>{{ match.lost_item.description or 'No description provided.' }}</p>
+                    <p><strong>Location:</strong> {{ match.lost_item.location }}</p>
+                    <p><strong>Date:</strong> {{ match.lost_item.date_lost_found }}</p>
+                </div>
+            </div>
+
+            <div class="match-divider"></div>
+            <div class="match-top">
+                <span class="item-status found-status">FOUND ITEM</span>
+            </div>
+            <div class="match-details">
+                {% if match.found_item.image %}
+                    <img class="match-icon" style="object-fit:cover" src="{{ match.found_item.image_url }}" alt="{{ match.found_item.item_name }}">  {% else %}
+                    <div class="match-icon">📦
+                        
+                    </div>
+                {% endif %}
+                <div>
+                    <h3>{{ match.found_item.item_name }}</h3>
+                    <p><strong>Category:</strong> {{ match.found_item.category }}</p>
+                    <p>{{ match.found_item.description or 'No description provided.' }}</p>
+                    <p><strong>Location:</strong> {{ match.found_item.location }}</p>
+                    <p><strong>Date:</strong> {{ match.found_item.date_lost_found }}</p>
+                </div>
+            </div>
+            <div class="match-footer">
+                <span>Name {{ match.name_score }}% · Category {{ match.category_score }}% · Location {{ match.location_score }}% · Description {{ match.description_score }}%</span>
+                <button type="button" class="view-contact-btn match-contact" data-item-id="{{ match.found_item.id }}">View Contact</button>
+            </div>
+        </article>
+        {% endfor %}
+    {% else %}
+        <div class="matches-empty">
+            <h3>No possible matches found yet</h3>
+            <p>When similar Lost and Found reports are submitted, they will appear here automatically.</p>
+            <a href="/report-lost" class="matches-search-btn">Report Lost Item</a>
+            <a href="/report-found" class="matches-search-btn">Report Found Item</a>
+        </div>
+    {% endif %}
+
+    <div class="matches-empty">
+        <h3>Need to check other reports?</h3>
+        <p>Search all submitted items or report another item.</p>
+        <a href="/search" class="matches-search-btn">Search Items</a>
+    </div>
+</main>
+
+<div id="contact-modal" class="contact-modal" hidden>
+    <div class="contact-modal-content">
+        <button type="button" id="close-contact" class="close-contact" aria-label="Close">&times;</button>
+        <h2>Finder Contact Details</h2>
+        <p id="contact-information">Loading contact details...</p>
+    </div>
+</div>
+
+<footer>
+    <p>© 2026 Lost &amp; Found | Helping people reunite with their belongings.</p>
+</footer>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script>
+document.addEventListener("click", async function (event) {
+    const button = event.target.closest(".view-contact-btn");
+    const modal = document.getElementById("contact-modal");
+    if (button && modal) {
+        const info = document.getElementById("contact-information");
+        modal.hidden = false;
+        info.textContent = "Loading contact details...";
+        try {
+            const response = await fetch(`/api/items/${encodeURIComponent(button.dataset.itemId)}/contact`);
+            if (!response.ok) throw new Error("Contact details unavailable");
+            const data = await response.json();
+            info.textContent = data.contact || "Contact details are not available.";
+        } catch (error) {
+            info.textContent = "Unable to load contact details. Please try again.";
+        }
+    }
+    if (event.target.id === "close-contact" || event.target.id === "contact-modal") {
+        if (modal) modal.hidden = true;
+    }
+});
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+        const modal = document.getElementById("contact-modal");
+        if (modal) modal.hidden = true;
+    }
+});
+</script>
+</body>
+</html>

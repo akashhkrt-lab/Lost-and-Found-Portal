@@ -1,0 +1,8 @@
+
+Flask
+Werkzeug
+Pillow
+gunicorn
+psycopg2-binary
+cloudinary
+python-dotenv

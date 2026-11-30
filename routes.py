@@ -20,8 +20,48 @@ def wants_json_response():
 
 
 def submit_item(status):
+
+    # Make sure the user is logged in
+    user_id = session.get("user_id")
+
+    if not user_id:
+        if wants_json_response():
+            return jsonify({"error": "Please log in first"}), 401
+
+        flash("Please log in before reporting an item.", "error")
+        return redirect("/login")
+
+    # Fetch registered contact details from the users table
+    conn = get_db_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT fullname, phone
+                FROM users
+                WHERE id = %s
+            """, (user_id,))
+
+            user = cursor.fetchone()
+
+    finally:
+        conn.close()
+
+    if user is None:
+        session.clear()
+
+        if wants_json_response():
+            return jsonify({"error": "User account not found"}), 401
+
+        flash("Your account could not be found. Please log in again.", "error")
+        return redirect("/login")
+
+    registered_name = (user["fullname"] or "").strip()
+    registered_phone = str(user["phone"] or "").strip()
+
     image_file = request.files.get("image")
 
+    # Contact details are taken automatically from the registered account
     item = {
         "item_name": request.form.get("item_name", "").strip(),
         "category": request.form.get("category", "").strip(),
@@ -30,33 +70,57 @@ def submit_item(status):
         "date_lost_found": request.form.get("date_lost_found", "").strip(),
         "image": None,
         "status": status,
-        "contact_name": request.form.get("contact_name", "").strip(),
-        "phone": request.form.get("phone", "").strip(),
-        "contact_method": request.form.get("contact_method", "Phone"),
-        "additional_details": request.form.get("additional_details", "").strip(),
-        "owner_id": session.get("user_id"),
+        "contact_name": registered_name,
+        "phone": registered_phone,
+        "contact_method": "Phone",
+        "additional_details": request.form.get(
+            "additional_details", ""
+        ).strip(),
+        "owner_id": user_id,
     }
 
+    # Validate required item information
     if not all([
-        item["item_name"], item["category"], item["location"],
-        item["date_lost_found"], item["contact_name"], item["phone"]
+        item["item_name"],
+        item["category"],
+        item["location"],
+        item["date_lost_found"],
+        item["contact_name"],
+        item["phone"]
     ]):
         if wants_json_response():
-            return jsonify({"error": "Please complete all required fields"}), 400
+            return jsonify({
+                "error": "Please complete all required fields and check your registered contact details"
+            }), 400
 
-        flash("Please complete all required fields.", "error")
-        return redirect(url_for("lost" if status == "Lost" else "found"))
+        flash(
+            "Please complete all required fields and check your registered contact details.",
+            "error"
+        )
+        return redirect(
+            url_for("lost" if status == "Lost" else "found")
+        )
 
+    # Validate the registered phone number
     if not item["phone"].isdigit() or len(item["phone"]) != 10:
         if wants_json_response():
-            return jsonify({"error": "Enter a valid 10-digit phone number"}), 400
+            return jsonify({
+                "error": "Your registered phone number is invalid. Please update it in your account."
+            }), 400
 
-        flash("Enter a valid 10-digit phone number.", "error")
-        return redirect(url_for("lost" if status == "Lost" else "found"))
+        flash(
+            "Your registered phone number is invalid. Please update it in your account.",
+            "error"
+        )
+        return redirect(
+            url_for("lost" if status == "Lost" else "found")
+        )
 
+    # Add additional details to the description
     if item["additional_details"]:
         item["description"] = (
-            item["description"] + "\nAdditional details: "
+            item["description"]
+            + "\nAdditional details: "
             + item["additional_details"]
         ).strip()
 
@@ -73,7 +137,9 @@ def submit_item(status):
             return jsonify({"error": str(error)}), 400
 
         flash(str(error), "error")
-        return redirect(url_for("lost" if status == "Lost" else "found"))
+        return redirect(
+            url_for("lost" if status == "Lost" else "found")
+        )
 
     except Exception:
         if item["image"]:
@@ -85,13 +151,24 @@ def submit_item(status):
         if wants_json_response():
             return jsonify({"error": "Failed to save item"}), 500
 
-        flash("Unable to save your report. Please try again.", "error")
-        return redirect(url_for("lost" if status == "Lost" else "found"))
+        flash(
+            "Unable to save your report. Please try again.",
+            "error"
+        )
+        return redirect(
+            url_for("lost" if status == "Lost" else "found")
+        )
 
     if wants_json_response():
-        return jsonify({"message": "Item submitted successfully"}), 201
+        return jsonify({
+            "message": "Item submitted successfully"
+        }), 201
 
-    flash(f"{status} item report submitted successfully!", "success")
+    flash(
+        f"{status} item report submitted successfully!",
+        "success"
+    )
+
     return redirect(url_for("search"))
 
 
@@ -116,7 +193,10 @@ def serialize_item(row):
 
 @main.route("/api/items", methods=["GET"])
 def all_items():
-    return jsonify([serialize_item(item) for item in get_all_items()])
+    return jsonify([
+        serialize_item(item)
+        for item in get_all_items()
+    ])
 
 
 @main.route("/api/items/lost", methods=["GET"])
@@ -198,7 +278,10 @@ def search_items():
     finally:
         conn.close()
 
-    return jsonify([serialize_item(item) for item in items])
+    return jsonify([
+        serialize_item(item)
+        for item in items
+    ])
 
 
 @main.route("/api/items/<int:item_id>/contact", methods=["GET"])
@@ -236,6 +319,9 @@ def item_contact(item_id):
 
 @main.route("/profile")
 def profile():
+    if not session.get("user_id"):
+        return redirect("/login")
+
     conn = get_db_connection()
 
     try:
@@ -257,6 +343,9 @@ def profile():
 
 @main.route("/my-items/<int:item_id>/resolve", methods=["POST"])
 def resolve_item(item_id):
+    if not session.get("user_id"):
+        return redirect("/login")
+
     conn = get_db_connection()
 
     try:
@@ -291,6 +380,9 @@ def resolve_item(item_id):
 
 @main.route("/my-items/<int:item_id>/delete", methods=["POST"])
 def delete_item(item_id):
+    if not session.get("user_id"):
+        return redirect("/login")
+
     conn = get_db_connection()
 
     try:

@@ -15,19 +15,19 @@
         <h2 class="logo">Lost & Found</h2>
 
         <nav class="nav-links">
-                        <a href="/">Home</a>
-                        <a href="/report-lost">Report Lost</a>
-                        <a href="/report-found">Report Found</a>
-                        <a href="/search">Search Items</a>
-                        <a href="/matches">Matches</a>
-                        {% if session.get("user_id") %}<a href="/profile">My Profile</a>{% endif %}
-                        {% if session.get('user_id') %}
-                            <span>Welcome, {{ session.get('fullname') }}!</span>
-                            <a href="/logout">Logout</a>
-                        {% else %}
-                            <a href="/login">Login</a>
-                            <a href="/register">Register</a>
-                        {% endif %}
+            <a href="/">Home</a>
+            <a href="/report-lost">Report Lost</a>
+            <a href="/report-found">Report Found</a>
+            <a href="/search">Search Items</a>
+            <a href="/matches">Matches</a>
+            {% if session.get("user_id") %}
+                <a href="/profile">My Profile</a>
+                <span>Welcome, {{ session.get('fullname') }}!</span>
+                <a href="/logout">Logout</a>
+            {% else %}
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+            {% endif %}
         </nav>
     </div>
 </header>
@@ -123,24 +123,10 @@
 
         <h3 class="form-section">3. Contact Information</h3>
 
-        <div class="form-group">
-            <label for="found-contact-name">Your Name *</label>
-            <input type="text" id="found-contact-name" name="contact_name"
-                   placeholder="Enter your full name" required>
-        </div>
-
-        <div class="form-group">
-            <label for="found-phone">Phone Number *</label>
-            <input type="tel" id="found-phone" name="phone"
-                   placeholder="Enter 10-digit phone number"
-                   pattern="[0-9]{10}" maxlength="10" required>
-        </div>
-
-        <div class="form-group">
-            <label for="found-contact-method">Preferred Contact Method</label>
-            <select id="found-contact-method" name="contact_method">
-                <option value="Phone">Phone</option>
-            </select>
+        <div class="form-note">
+            <strong>Account Contact Information:</strong>
+            Your registered name and phone number will automatically
+            be used for this report. You do not need to enter them again.
         </div>
 
         <div class="form-note">

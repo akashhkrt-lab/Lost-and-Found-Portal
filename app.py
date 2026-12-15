@@ -79,7 +79,7 @@ def home():
 @app.route("/report-lost", methods=["GET"])
 def lost():
     return render_template("lost.html")
-
+ 
 
 @app.route("/found")
 @app.route("/report-found", methods=["GET"])

@@ -1,4 +1,6 @@
 
+import re
+
 from flask import (
     Blueprint, request, jsonify, redirect, url_for,
     flash, session, render_template, abort
@@ -37,7 +39,7 @@ def submit_item(status):
     try:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT fullname, phone
+                SELECT fullname, email
                 FROM users
                 WHERE id = %s
             """, (user_id,))
@@ -57,7 +59,7 @@ def submit_item(status):
         return redirect("/login")
 
     registered_name = (user["fullname"] or "").strip()
-    registered_phone = str(user["phone"] or "").strip()
+    registered_email = str(user["email"] or "").strip()
 
     image_file = request.files.get("image")
 
@@ -71,8 +73,8 @@ def submit_item(status):
         "image": None,
         "status": status,
         "contact_name": registered_name,
-        "phone": registered_phone,
-        "contact_method": "Phone",
+        "email": registered_email,
+        "contact_method": "Email",
         "additional_details": request.form.get(
             "additional_details", ""
         ).strip(),
@@ -86,7 +88,7 @@ def submit_item(status):
         item["location"],
         item["date_lost_found"],
         item["contact_name"],
-        item["phone"]
+        item["email"]
     ]):
         if wants_json_response():
             return jsonify({
@@ -101,15 +103,15 @@ def submit_item(status):
             url_for("lost" if status == "Lost" else "found")
         )
 
-    # Validate the registered phone number
-    if not item["phone"].isdigit() or len(item["phone"]) != 10:
+    # Validate the registered email address
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", item["email"]):
         if wants_json_response():
             return jsonify({
-                "error": "Your registered phone number is invalid. Please update it in your account."
+                "error": "Your registered email address is invalid. Please update it in your profile."
             }), 400
 
         flash(
-            "Your registered phone number is invalid. Please update it in your account.",
+            "Your registered email address is invalid. Please update it in your profile.",
             "error"
         )
         return redirect(
@@ -291,7 +293,7 @@ def item_contact(item_id):
     try:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT contact_name, phone, contact_method
+                SELECT contact_name, email, contact_method
                 FROM items
                 WHERE id = %s
             """, (item_id,))
@@ -304,7 +306,7 @@ def item_contact(item_id):
     if item is None:
         return jsonify({"error": "Item not found"}), 404
 
-    if not item["phone"]:
+    if not item["email"]:
         return jsonify({
             "contact": "Contact details are not available."
         })
@@ -312,7 +314,7 @@ def item_contact(item_id):
     return jsonify({
         "contact": (
             f"Name: {item['contact_name'] or 'Not provided'} "
-            f"| Phone: {item['phone']}"
+            f"| Email: {item['email']}"
         )
     })
 
@@ -332,13 +334,18 @@ def profile():
                 WHERE owner_id = %s
                 ORDER BY created_at DESC, id DESC
             """, (session["user_id"],))
-
             items = cursor.fetchall()
+
+            cursor.execute(
+                "SELECT email FROM users WHERE id = %s",
+                (session["user_id"],)
+            )
+            account = cursor.fetchone()
 
     finally:
         conn.close()
 
-    return render_template("profile.html", items=items)
+    return render_template("profile.html", items=items, email=(account or {}).get("email", ""))
 
 
 @main.route("/my-items/<int:item_id>/resolve", methods=["POST"])
@@ -430,3 +437,108 @@ def get_image(filename):
         abort(404)
 
     return redirect(image_url)
+
+
+
+@main.route("/api/items/<int:item_id>/report", methods=["POST"])
+def report_item(item_id):
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return jsonify({"error": "Please log in first."}), 401
+
+    data = request.get_json(silent=True) or {}
+
+    reason = str(data.get("reason", "")).strip()
+    details = str(data.get("details", "")).strip()
+
+    allowed_reasons = {
+        "Inappropriate image",
+        "Fake or misleading post",
+        "Spam",
+        "Abusive content",
+        "Other"
+    }
+
+    # Validate selected reason
+    if reason not in allowed_reasons:
+        return jsonify({
+            "error": "Please select a valid reason."
+        }), 400
+
+    # Validate explanation
+    if len(details) > 500:
+        return jsonify({
+            "error": "Details must be 500 characters or fewer."
+        }), 400
+
+    if reason == "Other" and not details:
+        return jsonify({
+            "error": "Please explain why you are reporting this post."
+        }), 400
+
+    # Details are only accepted for Other
+    if reason != "Other":
+        details = ""
+
+    conn = get_db_connection()
+
+    try:
+        with conn.cursor() as cursor:
+
+            # Check whether the item exists
+            cursor.execute("""
+                SELECT id, owner_id
+                FROM items
+                WHERE id = %s AND is_resolved = 0
+            """, (item_id,))
+
+            item = cursor.fetchone()
+
+            if item is None:
+                return jsonify({
+                    "error": "This item is no longer available."
+                }), 404
+
+            # Prevent reporting your own post
+            if item["owner_id"] == user_id:
+                return jsonify({
+                    "error": "You cannot report your own post."
+                }), 400
+
+            # Prevent duplicate pending reports
+            cursor.execute("""
+                SELECT id
+                FROM item_reports
+                WHERE item_id = %s
+                AND reporter_id = %s
+                AND status = 'Pending'
+            """, (item_id, user_id))
+
+            if cursor.fetchone():
+                return jsonify({
+                    "error": "You have already reported this post."
+                }), 409
+
+            # Save report
+            cursor.execute("""
+                INSERT INTO item_reports
+                (item_id, reporter_id, reason, details)
+                VALUES (%s, %s, %s, %s)
+            """, (item_id, user_id, reason, details))
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+
+        return jsonify({
+            "error": "Unable to submit the report. Please try again."
+        }), 500
+
+    finally:
+        conn.close()
+
+    return jsonify({
+        "message": "Your report has been sent to the administrator."
+    }), 201

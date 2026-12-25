@@ -8,6 +8,15 @@
 </style></head><body>
 <header><div class="container nav-content"><h2 class="logo">Lost &amp; Found</h2><nav class="nav-links"><a href="/">Home</a><a href="/report-lost">Report Lost</a><a href="/report-found">Report Found</a><a href="/search">Search Items</a><a href="/matches">Matches</a><a href="/profile">My Profile</a><span>Welcome, {{ session.get('fullname') }}!</span><a href="/logout">Logout</a></nav></div></header>
 <main class="profile-wrap"><h1>My Profile</h1><p>Manage the Lost and Found reports submitted from your account.</p>
+<section class="profile-card">
+<h2>Account Contact Email</h2>
+<p>Other users will use this email address to contact you about your reports.</p>
+<form method="POST" action="{{ url_for('update_profile_email') }}">
+<label for="profile-email">Email Address</label>
+<input type="email" id="profile-email" name="email" value="{{ email }}" placeholder="Enter your email address" required>
+<button type="submit">Update Email</button>
+</form>
+</section>
 {% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash-message {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
 {% if items %}{% for item in items %}<article class="profile-card">
 <h2>{{ item['item_name'] }} <small>({{ item['status'] }})</small></h2><p><b>Category:</b> {{ item['category'] }} · <b>Location:</b> {{ item['location'] }}</p><p><b>Date:</b> {{ item['date_lost_found'] }}</p>

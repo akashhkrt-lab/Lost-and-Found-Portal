@@ -11,7 +11,7 @@ def add_item(item):
                 INSERT INTO items (
                     item_name, category, description, location,
                     date_lost_found, image, status, contact_name,
-                    phone, contact_method, additional_details, owner_id
+                    email, contact_method, additional_details, owner_id
                 )
                 VALUES (
                     %s, %s, %s, %s, %s, %s,
@@ -26,8 +26,8 @@ def add_item(item):
                 item["image"],
                 item["status"],
                 item.get("contact_name"),
-                item.get("phone"),
-                item.get("contact_method", "Phone"),
+                item.get("email"),
+                item.get("contact_method", "Email"),
                 item.get("additional_details", ""),
                 item["owner_id"]
             ))

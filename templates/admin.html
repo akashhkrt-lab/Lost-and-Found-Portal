@@ -190,7 +190,47 @@
         </div>
 
         <!-- Recent Login Activity -->
-        <div class="admin-section">
+        <div class="admin-section" style="margin-top:28px;">
+        <h2>Reported Posts</h2>
+        <p style="color:#64748b; margin-bottom:18px;">
+            Review posts reported by users. Dismiss a report or hide the reported item.
+        </p>
+        {% if reported_posts %}
+        <table class="admin-table">
+            <thead><tr>
+                <th>Item</th><th>Reported By</th><th>Reason</th><th>Details</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+            {% for report in reported_posts %}
+                <tr>
+                    <td>{{ report.item_name }}<br><small>{{ report.item_status }}</small></td>
+                    <td>{{ report.reporter_name or "Unknown user" }}</td>
+                    <td>{{ report.reason }}</td>
+                    <td>{{ report.details or "No additional details" }}</td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('admin_remove_reported_post', report_id=report.report_id) }}"
+                              onsubmit="return confirm('Hide this reported item from the portal?');">
+                            <button type="submit" class="btn"
+                                    style="background:#b91c1c;color:white;">Remove Post</button>
+                        </form>
+                        <form method="POST"
+                              action="{{ url_for('admin_dismiss_report', report_id=report.report_id) }}"
+                              onsubmit="return confirm('Dismiss this report?');" style="margin-top:8px;">
+                            <button type="submit" class="btn"
+                                    style="background:#64748b;color:white;">Dismiss</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="admin-empty">No pending post reports.</p>
+        {% endif %}
+    </div>
+
+    <div class="admin-section">
 
             <h2>Recent Login Activity</h2>
 
@@ -234,6 +274,71 @@
 
             {% endif %}
 
+        </div>
+
+
+        <!-- User Moderation -->
+        <div class="admin-section" style="margin-top: 28px;">
+            <h2>User Moderation</h2>
+            <p style="color:#64748b; margin-bottom:18px;">
+                Review accounts and suspend users who repeatedly upload inappropriate or abusive content.
+                Suspending an account blocks login and hides that user's active listings.
+            </p>
+
+            {% if managed_users %}
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Admin Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for person in managed_users %}
+                    <tr>
+                        <td>{{ person.fullname }}</td>
+                        <td>{{ person.username }}</td>
+                        <td>{{ person.email or "Not provided" }}</td>
+                        <td>
+                            {% if person.is_suspended %}
+                                <span style="color:#b91c1c;font-weight:700;">Suspended</span>
+                                {% if person.suspension_reason %}
+                                    <br><small>{{ person.suspension_reason }}</small>
+                                {% endif %}
+                            {% else %}
+                                <span style="color:#15803d;font-weight:700;">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if person.username|lower != admin_username|lower %}
+                                {% if person.is_suspended %}
+                                <form method="POST" action="{{ url_for('admin_restore_user', user_id=person.id) }}">
+                                    <button type="submit" class="btn" style="background:#15803d;color:white;"
+                                        onclick="return confirm('Restore this account?');">Restore User</button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('admin_suspend_user', user_id=person.id) }}">
+                                    <input type="text" name="reason" maxlength="500"
+                                        placeholder="Reason for suspension" required
+                                        style="max-width:220px;padding:8px;margin-bottom:6px;">
+                                    <button type="submit" class="btn" style="background:#b91c1c;color:white;"
+                                        onclick="return confirm('Suspend this user and hide their active listings?');">Suspend User</button>
+                                </form>
+                                {% endif %}
+                            {% else %}
+                                <span>Admin account</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p class="admin-empty">No registered users found.</p>
+            {% endif %}
         </div>
 
         <!-- Dashboard Actions -->

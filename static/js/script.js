@@ -117,6 +117,13 @@ if (searchForm) {
                     View Contact
                 </button>
 
+                <button
+                    type="button"
+                    class="report-post-btn"
+                    data-item-id="${escapeHTML(item.id)}">
+                    Report Post
+                </button>
+
             </article>
         `;
     }
@@ -237,6 +244,239 @@ if (searchForm) {
             console.error("Contact error:", error);
         }
     });
+
+    // Report a listing for admin review.
+
+// =====================================
+// REPORT POST WITH CHECKBOX OPTIONS
+// =====================================
+
+resultsList.addEventListener("click", function (event) {
+    const button = event.target.closest(".report-post-btn");
+
+    if (!button) return;
+
+    // Prevent opening multiple report forms
+    if (document.getElementById("report-post-modal")) return;
+
+    const itemId = button.dataset.itemId;
+
+    const modal = document.createElement("div");
+    modal.id = "report-post-modal";
+
+    modal.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        padding: 15px;
+    `;
+
+    modal.innerHTML = `
+        <div style="
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 420px;
+            color: #1e293b;
+        ">
+            <h2 style="margin-top:0;">Report Post</h2>
+
+            <p>Select the reason for reporting this post:</p>
+
+            <div id="report-reasons">
+                <label><input type="checkbox" value="Inappropriate image">
+                    Inappropriate image
+                </label><br><br>
+
+                <label><input type="checkbox" value="Fake or misleading post">
+                    Fake or misleading post
+                </label><br><br>
+
+                <label><input type="checkbox" value="Spam">
+                    Spam
+                </label><br><br>
+
+                <label><input type="checkbox" value="Abusive content">
+                    Abusive content
+                </label><br><br>
+
+                <label><input type="checkbox" value="Other">
+                    Other
+                </label>
+            </div>
+
+            <div id="other-details-section" hidden style="margin-top:15px;">
+                <label for="report-details">
+                    Please explain the issue:
+                </label>
+
+                <textarea
+                    id="report-details"
+                    maxlength="500"
+                    rows="4"
+                    placeholder="Enter your reason..."
+                    style="
+                        width:100%;
+                        box-sizing:border-box;
+                        margin-top:8px;
+                        padding:10px;
+                        border:1px solid #cbd5e1;
+                        border-radius:6px;
+                    "
+                ></textarea>
+            </div>
+
+            <p id="report-error" style="color:red;"></p>
+
+            <div style="
+                display:flex;
+                justify-content:flex-end;
+                gap:10px;
+                margin-top:20px;
+            ">
+                <button type="button" id="cancel-report">
+                    Cancel
+                </button>
+
+                <button type="button" id="submit-report"
+                    style="
+                        background:#2563eb;
+                        color:white;
+                        border:none;
+                        padding:9px 16px;
+                        border-radius:6px;
+                        cursor:pointer;
+                    ">
+                    Submit Report
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const checkboxes = modal.querySelectorAll(
+        '#report-reasons input[type="checkbox"]'
+    );
+
+    const otherSection =
+        modal.querySelector("#other-details-section");
+
+    const detailsInput =
+        modal.querySelector("#report-details");
+
+    const errorMessage =
+        modal.querySelector("#report-error");
+
+    // Allow only one reason to be selected.
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener("change", function () {
+            if (this.checked) {
+                checkboxes.forEach(other => {
+                    if (other !== this) other.checked = false;
+                });
+            }
+
+            otherSection.hidden =
+                !modal.querySelector('input[value="Other"]').checked;
+
+            if (otherSection.hidden) {
+                detailsInput.value = "";
+            }
+
+            errorMessage.textContent = "";
+        });
+    });
+
+    // Cancel report
+    modal.querySelector("#cancel-report").addEventListener("click", () => {
+        modal.remove();
+    });
+
+    // Submit report
+    modal.querySelector("#submit-report").addEventListener(
+        "click",
+        async function () {
+
+            const selected = Array.from(checkboxes)
+                .find(checkbox => checkbox.checked);
+
+            if (!selected) {
+                errorMessage.textContent =
+                    "Please select a reason.";
+                return;
+            }
+
+            const reason = selected.value;
+
+            const details = reason === "Other"
+                ? detailsInput.value.trim()
+                : "";
+
+            if (reason === "Other" && !details) {
+                errorMessage.textContent =
+                    "Please explain why you are reporting this post.";
+                return;
+            }
+
+            const submitButton = this;
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+
+            try {
+                const response = await fetch(
+                    `/api/items/${encodeURIComponent(itemId)}/report`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            reason: reason,
+                            details: details
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorMessage.textContent =
+                        data.error || "Unable to submit report.";
+
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Submit Report";
+                    return;
+                }
+
+                modal.remove();
+                alert(data.message || "Report submitted successfully.");
+
+            } catch (error) {
+                console.error("Report post error:", error);
+
+                errorMessage.textContent =
+                    "Unable to submit the report. Please try again.";
+
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Report";
+            }
+        }
+    );
+
+    // Close when clicking outside the form
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+            modal.remove();
+        }
+    });
+});
+
 
     closeContact.addEventListener("click", function () {
         contactModal.hidden = true;
